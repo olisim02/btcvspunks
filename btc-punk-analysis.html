@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin vs CryptoPunks: Ratio Analysis & Buy Zones</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #0f0f23 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            font-size: 2.2em;
+            background: linear-gradient(90deg, #f7931a, #627eea, #ac39ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+        .chart-container {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .chart-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .chart-title .icon {
+            font-size: 1.5em;
+        }
+        canvas {
+            max-height: 400px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .metric-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .metric-card h3 {
+            font-size: 0.9em;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .metric-value {
+            font-size: 2em;
+            font-weight: 700;
+        }
+        .metric-value.btc { color: #f7931a; }
+        .metric-value.punk { color: #ac39ff; }
+        .metric-value.ratio { color: #00d4aa; }
+        .metric-value.buy { color: #4ade80; }
+        .metric-sub {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+        .insight-box {
+            background: linear-gradient(135deg, rgba(172, 57, 255, 0.1), rgba(247, 147, 26, 0.1));
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(172, 57, 255, 0.3);
+        }
+        .insight-box h2 {
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+        .insight-list {
+            list-style: none;
+        }
+        .insight-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .insight-list li:last-child {
+            border-bottom: none;
+        }
+        .insight-icon {
+            font-size: 1.3em;
+            flex-shrink: 0;
+        }
+        .buy-zone {
+            background: rgba(74, 222, 128, 0.15);
+            border: 1px solid rgba(74, 222, 128, 0.4);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .buy-zone-header {
+            font-weight: 600;
+            color: #4ade80;
+            margin-bottom: 8px;
+        }
+        .future-section {
+            background: rgba(0, 212, 170, 0.1);
+            border: 1px solid rgba(0, 212, 170, 0.3);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        .future-section h2 {
+            color: #00d4aa;
+            margin-bottom: 15px;
+        }
+        .disclaimer {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #ffc107;
+        }
+        .legend-custom {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+        .legend-color {
+            width: 20px;
+            height: 4px;
+            border-radius: 2px;
+        }
+        .legend-color.btc { background: #f7931a; }
+        .legend-color.punk { background: #ac39ff; }
+        .legend-color.ratio { background: #00d4aa; }
+        .legend-color.avg { background: #ff6b6b; border-style: dashed; }
+        .zone-indicator {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .zone-buy { background: rgba(74, 222, 128, 0.2); color: #4ade80; }
+        .zone-sell { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        .zone-neutral { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.85em;
+        }
+        footer a {
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>₿itcoin vs CryptoPunks Analysis</h1>
+            <p class="subtitle">6-Year Price Comparison, Ratio Analysis & Opportunistic Buy Zones (2020-2026)</p>
+        </header>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h3>Bitcoin Price</h3>
+                <div class="metric-value btc">$76,078</div>
+                <div class="metric-sub">Current (Feb 2026)</div>
+            </div>
+            <div class="metric-card">
+                <h3>CryptoPunk Floor</h3>
+                <div class="metric-value punk">$61,600</div>
+                <div class="metric-sub">~27 ETH @ $2,280/ETH</div>
+            </div>
+            <div class="metric-card">
+                <h3>Current Punk/BTC Ratio</h3>
+                <div class="metric-value ratio">0.81</div>
+                <div class="metric-sub">1 Punk costs ~0.81 BTC</div>
+            </div>
+            <div class="metric-card">
+                <h3>Current Zone</h3>
+                <div class="metric-value buy">APPROACHING BUY</div>
+                <div class="metric-sub">Ratio trending toward buy signal</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title"><span class="icon">📈</span> Price Comparison (USD)</div>
+            <canvas id="priceChart"></canvas>
+            <div class="legend-custom">
+                <div class="legend-item"><div class="legend-color btc"></div> Bitcoin</div>
+                <div class="legend-item"><div class="legend-color punk"></div> CryptoPunk Floor</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title"><span class="icon">⚖️</span> Punk/BTC Ratio (How much BTC to buy 1 Punk)</div>
+            <canvas id="ratioChart"></canvas>
+            <div class="legend-custom">
+                <div class="legend-item"><div class="legend-color ratio"></div> Punk/BTC Ratio</div>
+                <div class="legend-item"><div class="legend-color avg"></div> Historical Average</div>
+            </div>
+        </div>
+
+        <div class="insight-box">
+            <h2>🎯 Historical Opportunistic Buy Zones Identified</h2>
+            <ul class="insight-list">
+                <li>
+                    <span class="insight-icon">🟢</span>
+                    <div>
+                        <div class="buy-zone">
+                            <div class="buy-zone-header">Zone 1: Early 2020 (Pre-NFT Mania)</div>
+                            <strong>Ratio: 6-8 Punks/BTC</strong><br>
+                            BTC ~$6,500-$8,000 | Punk Floor ~$800-$1,200 (4-6 ETH)<br>
+                            <em>The ultimate buy zone. You could get 6-8 Punks for 1 BTC. Those Punks would be worth ~$370,000-$490,000 today.</em>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="insight-icon">🟢</span>
+                    <div>
+                        <div class="buy-zone">
+                            <div class="buy-zone-header">Zone 2: October 2020 - January 2021</div>
+                            <strong>Ratio: 2.2 - 3.3 Punks/BTC</strong><br>
+                            BTC ~$13,000-$33,000 | Punk Floor ~$4,000-$15,000 (12-15 ETH)<br>
+                            <em>Last great entry before NFT summer. 2-3 Punks per BTC. Today worth ~$120,000-$185,000.</em>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="insight-icon">🟢</span>
+                    <div>
+                        <div class="buy-zone">
+                            <div class="buy-zone-header">Zone 3: July - October 2024</div>
+                            <strong>Ratio: 0.9 - 1.1 Punks/BTC</strong><br>
+                            BTC ~$58,000-$68,000 | Punk Floor ~$62,000-$72,000 (20-28 ETH)<br>
+                            <em>Near-parity zone after Punk floor crashed to 20 ETH (lowest since 2021). Good entry if bullish on NFT recovery.</em>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="insight-icon">🔴</span>
+                    <div>
+                        <div class="buy-zone" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4);">
+                            <div class="buy-zone-header" style="color: #ef4444;">Avoid Zone: July 2021 - April 2022</div>
+                            <strong>Ratio: 0.15 - 0.25 Punks/BTC</strong><br>
+                            BTC ~$35,000-$61,000 | Punk Floor ~$140,000-$400,000 (55-100 ETH)<br>
+                            <em>Peak NFT euphoria. You needed 4-7 BTC to buy ONE Punk. Floor hit 100+ ETH. Terrible time to swap BTC for Punks.</em>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="insight-icon">🔴</span>
+                    <div>
+                        <div class="buy-zone" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4);">
+                            <div class="buy-zone-header" style="color: #ef4444;">Avoid Zone: July 2025 (NFT Revival Peak)</div>
+                            <strong>Ratio: 0.57 Punks/BTC</strong><br>
+                            BTC ~$115,000 | Punk Floor ~$202,000 (54 ETH @ $3,745/ETH)<br>
+                            <em>Second NFT mini-mania. Punk floor hit $200k+ following IP transfer to Infinite Node Foundation. Those who swapped here watched Punks crash 70% in 6 months.</em>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="future-section">
+            <h2>🔮 Future Outlook & Strategy</h2>
+            <p style="margin-bottom: 15px;">Based on historical ratio analysis, here's what to watch for:</p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px;">
+                    <h3 style="color: #4ade80; margin-bottom: 10px;">🟢 BUY PUNK Signal (Swap BTC → Punk)</h3>
+                    <p>When ratio drops below <strong>0.67 BTC/Punk</strong></p>
+                    <ul style="margin-left: 20px; margin-top: 10px; color: #aaa;">
+                        <li>Punks are cheap relative to BTC</li>
+                        <li>Historically happens during NFT bear markets</li>
+                        <li>Best returns came from buying when ratio < 0.5 BTC/Punk</li>
+                    </ul>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px;">
+                    <h3 style="color: #ef4444; margin-bottom: 10px;">🔴 SELL PUNK Signal (Swap Punk → BTC)</h3>
+                    <p>When ratio rises above <strong>3.3 BTC/Punk</strong></p>
+                    <ul style="margin-left: 20px; margin-top: 10px; color: #aaa;">
+                        <li>Punks are expensive relative to BTC</li>
+                        <li>NFT euphoria likely unsustainable</li>
+                        <li>Better to hold BTC during these periods</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; padding: 15px; background: rgba(74, 222, 128, 0.1); border-radius: 10px; border: 1px solid rgba(74, 222, 128, 0.3);">
+                <h3 style="color: #4ade80; margin-bottom: 10px;">📊 Current Analysis (Feb 2026)</h3>
+                <p>With the ratio at <strong>0.81 BTC/Punk</strong>, we're <span class="zone-indicator zone-buy">APPROACHING BUY ZONE</span>. This suggests:</p>
+                <ul style="margin-left: 20px; margin-top: 10px; color: #aaa;">
+                    <li>Punks are getting cheaper — now costs only 0.81 BTC vs 1.75 BTC at July 2025 peak</li>
+                    <li>Both assets crashed from 2025 highs: BTC from $126k→$76k, Punks from $200k→$61k</li>
+                    <li>Punks dropped 70% vs BTC's 40% drop — ratio fell significantly</li>
+                    <li>If ratio drops below 0.67 BTC/Punk, historically strong buy signal</li>
+                    <li>This mirrors the July-Oct 2024 setup that preceded the 2025 NFT rally</li>
+                </ul>
+            </div>
+
+            <div class="disclaimer">
+                ⚠️ <strong>Disclaimer:</strong> This analysis is for educational purposes only. Past performance does not guarantee future results. NFTs and cryptocurrencies are highly volatile and speculative assets. Always do your own research and never invest more than you can afford to lose.
+            </div>
+        </div>
+
+        <footer>
+            <p>Data compiled from <a href="https://coinmarketcap.com/currencies/bitcoin/historical-data/" target="_blank">CoinMarketCap</a>, <a href="https://nftpricefloor.com/cryptopunks" target="_blank">NFT Price Floor</a>, <a href="https://www.coingecko.com/en/nft/cryptopunks" target="_blank">CoinGecko</a></p>
+            <p style="margin-top: 8px;">Analysis generated February 2026</p>
+        </footer>
+    </div>
+
+    <script>
+        // Historical data (monthly averages, compiled from research)
+        const data = {
+            labels: [
+                'Jan 2020', 'Apr 2020', 'Jul 2020', 'Oct 2020', 'Jan 2021', 'Apr 2021',
+                'Jul 2021', 'Oct 2021', 'Jan 2022', 'Apr 2022', 'Jul 2022', 'Oct 2022',
+                'Jan 2023', 'Apr 2023', 'Jul 2023', 'Oct 2023', 'Jan 2024', 'Apr 2024',
+                'Jul 2024', 'Oct 2024', 'Jan 2025', 'Apr 2025', 'Jul 2025', 'Oct 2025', 'Jan 2026', 'Feb 2026'
+            ],
+            btcPrices: [
+                8000, 6500, 9200, 13000, 33000, 58000,
+                35000, 61000, 38000, 40000, 22000, 16500,
+                23000, 29000, 30000, 34000, 43000, 68000,
+                58000, 68000, 102000, 110000, 115000, 126000, 87000, 76078
+            ],
+            // Punk floor in USD (calculated from ETH floor * ETH price)
+            // Sources: NFTPriceFloor.com, CoinGecko, CryptoSlam
+            punkFloorUSD: [
+                1200, 800, 2500, 4000, 15000, 57000,
+                140000, 400000, 260000, 215000, 50000, 65000,
+                96000, 110000, 95000, 85000, 115000, 175000,
+                62000, 72000, 95000, 140000, 202000, 180000, 85000, 61600
+            ],
+            // ETH floor prices for reference
+            punkFloorETH: [
+                6, 4, 8, 12, 15, 21,
+                55, 100, 85, 66, 50, 55,
+                64, 60, 50, 45, 50, 54,
+                20, 28, 38, 45, 54, 50, 32, 27
+            ]
+        };
+
+        // Calculate ratio (BTC per Punk) - inverted so LOW = buy zone
+        const ratios = data.btcPrices.map((btc, i) => data.punkFloorUSD[i] / btc);
+        const avgRatio = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+
+        // Chart 1: Price Comparison
+        const ctx1 = document.getElementById('priceChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'Bitcoin (USD)',
+                        data: data.btcPrices,
+                        borderColor: '#f7931a',
+                        backgroundColor: 'rgba(247, 147, 26, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        borderWidth: 2,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'CryptoPunk Floor (USD)',
+                        data: data.punkFloorUSD,
+                        borderColor: '#ac39ff',
+                        backgroundColor: 'rgba(172, 57, 255, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        borderWidth: 2,
+                        yAxisID: 'y'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#ccc',
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#888' }
+                    },
+                    y: {
+                        type: 'logarithmic',
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: {
+                            color: '#888',
+                            callback: function(value) {
+                                if (value >= 1000) return '$' + (value/1000) + 'k';
+                                return '$' + value;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Ratio Analysis
+        const ctx2 = document.getElementById('ratioChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'BTC/Punk Ratio',
+                        data: ratios,
+                        borderColor: '#00d4aa',
+                        backgroundColor: function(context) {
+                            const chart = context.chart;
+                            const {ctx, chartArea} = chart;
+                            if (!chartArea) return null;
+                            const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            gradient.addColorStop(0, 'rgba(0, 212, 170, 0.05)');
+                            gradient.addColorStop(1, 'rgba(0, 212, 170, 0.3)');
+                            return gradient;
+                        },
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: function(context) {
+                            const value = context.raw;
+                            if (value < 0.67) return '#4ade80'; // Buy zone (< 0.67 BTC per Punk)
+                            if (value > 3.3) return '#ef4444'; // Sell zone (> 3.3 BTC per Punk)
+                            return '#00d4aa';
+                        },
+                        borderWidth: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        callbacks: {
+                            label: function(context) {
+                                const ratio = context.parsed.y.toFixed(2);
+                                let zone = 'Neutral';
+                                if (context.parsed.y < 0.67) zone = '🟢 BUY PUNK Zone';
+                                else if (context.parsed.y > 3.3) zone = '🔴 SELL PUNK Zone';
+                                return [`Cost: ${ratio} BTC per Punk`, `Zone: ${zone}`];
+                            }
+                        }
+                    },
+                    annotation: {
+                        annotations: {
+                            avgLine: {
+                                type: 'line',
+                                yMin: avgRatio,
+                                yMax: avgRatio,
+                                borderColor: '#ff6b6b',
+                                borderWidth: 2,
+                                borderDash: [6, 6],
+                                label: {
+                                    display: true,
+                                    content: 'Avg: ' + avgRatio.toFixed(2),
+                                    position: 'end',
+                                    backgroundColor: 'rgba(255, 107, 107, 0.8)',
+                                    color: '#fff',
+                                    font: { size: 11 }
+                                }
+                            },
+                            buyZone: {
+                                type: 'box',
+                                yMin: 0,
+                                yMax: 0.67,
+                                backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                                borderColor: 'rgba(74, 222, 128, 0.3)',
+                                borderWidth: 1,
+                                label: {
+                                    display: true,
+                                    content: '🟢 BUY ZONE',
+                                    position: { x: 'start', y: 'center' },
+                                    backgroundColor: 'rgba(74, 222, 128, 0.8)',
+                                    color: '#fff',
+                                    font: { size: 12, weight: 'bold' },
+                                    padding: 6
+                                }
+                            },
+                            sellZone: {
+                                type: 'box',
+                                yMin: 3.3,
+                                yMax: 8,
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                borderColor: 'rgba(239, 68, 68, 0.3)',
+                                borderWidth: 1,
+                                label: {
+                                    display: true,
+                                    content: '🔴 SELL ZONE',
+                                    position: { x: 'start', y: 'center' },
+                                    backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                                    color: '#fff',
+                                    font: { size: 12, weight: 'bold' },
+                                    padding: 6
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#888' }
+                    },
+                    y: {
+                        min: 0,
+                        max: 8,
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: {
+                            color: '#888',
+                            callback: function(value) {
+                                return value.toFixed(1) + ' BTC';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
